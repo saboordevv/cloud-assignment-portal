@@ -537,6 +537,8 @@
         var gradedCount = subs.filter(function (s) { return s.status === "graded"; }).length;
         html += '<div class="my-status"><strong>' + subs.length + "</strong> submission(s) received · <strong>" +
           gradedCount + "</strong> graded</div>";
+        html += '<button class="btn btn-danger" type="button" data-delete-assignment="' +
+          escapeHtml(a.id) + '">Delete assignment</button>';
       } else {
         var mine = mySubmissionFor(a.id);
         if (mine) {
@@ -713,6 +715,61 @@
         setLoading(false);
         els.createAssignmentBtn.disabled = false;
         setMessage(els.assignmentMessage, "Could not publish: " + errorMessage(err), "error");
+      });
+  }
+
+  function deleteAssignment(assignmentId, button) {
+    if (!currentUser || currentUser.role !== "teacher") return;
+    var assignment = assignmentById(assignmentId);
+    if (!assignment) return;
+    var subs = submissionsFor(assignmentId);
+    var confirmed = window.confirm(
+      "Delete assignment \"" + assignment.title + "\"?\n\n" +
+      "This will remove it for ALL students, delete " + subs.length +
+      " submission record(s), marks, feedback, and the submitted files from cloud storage.\n\n" +
+      "This cannot be undone."
+    );
+    if (!confirmed) return;
+    if (button) button.disabled = true;
+
+    if (mode === "demo") {
+      assignments = assignments.filter(function (a) { return a.id !== assignmentId; });
+      submissions = submissions.filter(function (x) { return x.assignment_id !== assignmentId; });
+      persistDemoFromState();
+      renderAll();
+      showToast("Assignment deleted for all students.", "success");
+      return;
+    }
+
+    setLoading(true, "Deleting assignment and student files…");
+    // Delete stored files first (best effort per file), then delete the
+    // assignment row; submissions rows cascade-delete in PostgreSQL, so
+    // the assignment disappears from every student dashboard.
+    var fileDeletions = subs.map(function (sub) {
+      return deleteStoredFile(
+        sub.storage_provider || "supabase", sub.file_path, sub.id, assignmentId
+      ).catch(function () { return null; });
+    });
+    Promise.all(fileDeletions)
+      .then(function () {
+        return supabaseClient.from("assignments").delete().eq("id", assignmentId).select();
+      })
+      .then(function (result) {
+        if (result.error) throw result.error;
+        if (!result.data || result.data.length === 0) {
+          throw new Error("Assignment was not deleted. Please refresh and try again.");
+        }
+        return loadCloudData();
+      })
+      .then(function () {
+        setLoading(false);
+        renderAll();
+        showToast("Assignment deleted for all students.", "success");
+      })
+      .catch(function (err) {
+        setLoading(false);
+        if (button) button.disabled = false;
+        showToast("Could not delete assignment: " + errorMessage(err), "error");
       });
   }
 
@@ -1244,6 +1301,11 @@
     els.filterSelect.addEventListener("change", renderAssignments);
 
     els.assignmentsList.addEventListener("click", function (event) {
+      var deleteBtn = event.target.closest("[data-delete-assignment]");
+      if (deleteBtn) {
+        deleteAssignment(deleteBtn.getAttribute("data-delete-assignment"), deleteBtn);
+        return;
+      }
       var btn = event.target.closest("[data-upload]");
       if (btn) uploadSubmission(btn.getAttribute("data-upload"), btn);
     });

@@ -289,10 +289,11 @@ create policy "assignments_update_own_teacher"
   with check (public.is_teacher() and created_by = auth.uid());
 
 drop policy if exists "assignments_delete_own_teacher" on public.assignments;
-create policy "assignments_delete_own_teacher"
+drop policy if exists "assignments_delete_teacher" on public.assignments;
+create policy "assignments_delete_teacher"
   on public.assignments for delete
   to authenticated
-  using (public.is_teacher() and created_by = auth.uid());
+  using (public.is_teacher());
 
 -- Submissions ----------------------------------------------------------
 -- Students see only their own submissions; teachers see all.
