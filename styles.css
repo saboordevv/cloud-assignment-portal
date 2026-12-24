@@ -277,3 +277,16 @@ main { padding: 34px 0 50px; }
   .form-actions-end { padding-top: 6px; }
   .form-actions-end .btn { width: 100%; }
 }
+
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 60;
+  background: rgba(6, 20, 43, 0.55);
+  display: grid; place-items: center; padding: 20px;
+}
+.modal-card {
+  background: #fff; color: var(--ink); border-radius: var(--radius);
+  box-shadow: var(--shadow); max-width: 440px; width: 100%; padding: 24px;
+}
+.modal-card h2 { margin-top: 0; }
+.modal-actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: 20px; }
+.modal-actions .btn-danger { margin-top: 0; }

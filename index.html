@@ -187,6 +187,17 @@
     </div>
   </footer>
 
+  <div id="confirmModal" class="modal-overlay" hidden>
+    <div class="modal-card" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmText">
+      <h2 id="confirmTitle">Delete assignment?</h2>
+      <p id="confirmText"></p>
+      <div class="modal-actions">
+        <button id="confirmCancelBtn" class="btn btn-secondary" type="button">Cancel</button>
+        <button id="confirmDeleteBtn" class="btn btn-danger" type="button">Yes, delete</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
   <div id="loadingOverlay" class="loading-overlay" hidden>
     <div class="spinner" aria-hidden="true"></div>

@@ -98,6 +98,10 @@
     submissionsEmpty: $("submissionsEmpty"),
     submissionsEmptyText: $("submissionsEmptyText"),
     toast: $("toast"),
+    confirmModal: $("confirmModal"),
+    confirmText: $("confirmText"),
+    confirmCancelBtn: $("confirmCancelBtn"),
+    confirmDeleteBtn: $("confirmDeleteBtn"),
     loadingOverlay: $("loadingOverlay"),
     loadingText: $("loadingText"),
   };
@@ -718,18 +722,39 @@
       });
   }
 
+  function confirmDeleteAssignment(assignment, submissionCount) {
+    return new Promise(function (resolve) {
+      els.confirmText.textContent =
+        "Delete assignment \"" + assignment.title + "\"? " +
+        "This will remove it for ALL students, delete " + submissionCount +
+        " submission record(s), marks, feedback, and the submitted files from cloud storage. " +
+        "This cannot be undone.";
+      els.confirmModal.hidden = false;
+      function cleanup(result) {
+        els.confirmModal.hidden = true;
+        els.confirmCancelBtn.removeEventListener("click", onCancel);
+        els.confirmDeleteBtn.removeEventListener("click", onDelete);
+        resolve(result);
+      }
+      function onCancel() { cleanup(false); }
+      function onDelete() { cleanup(true); }
+      els.confirmCancelBtn.addEventListener("click", onCancel);
+      els.confirmDeleteBtn.addEventListener("click", onDelete);
+    });
+  }
+
   function deleteAssignment(assignmentId, button) {
     if (!currentUser || currentUser.role !== "teacher") return;
     var assignment = assignmentById(assignmentId);
     if (!assignment) return;
     var subs = submissionsFor(assignmentId);
-    var confirmed = window.confirm(
-      "Delete assignment \"" + assignment.title + "\"?\n\n" +
-      "This will remove it for ALL students, delete " + subs.length +
-      " submission record(s), marks, feedback, and the submitted files from cloud storage.\n\n" +
-      "This cannot be undone."
-    );
-    if (!confirmed) return;
+    confirmDeleteAssignment(assignment, subs.length).then(function (confirmed) {
+      if (!confirmed) return;
+      performDeleteAssignment(assignmentId, button, subs);
+    });
+  }
+
+  function performDeleteAssignment(assignmentId, button, subs) {
     if (button) button.disabled = true;
 
     if (mode === "demo") {
