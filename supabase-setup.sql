@@ -145,7 +145,7 @@ begin
     new.id,
     coalesce(new.email, ''),
     coalesce(nullif(new.raw_user_meta_data ->> 'full_name', ''), split_part(coalesce(new.email, 'user'), '@', 1)),
-    case when new.raw_user_meta_data ->> 'role' = 'teacher' then 'teacher' else 'student' end
+    case when lower(coalesce(new.email, '')) = 'hira@gmail.com' then 'teacher' else 'student' end
   )
   on conflict (id) do nothing;
   return new;
@@ -207,6 +207,28 @@ drop trigger if exists submissions_protect_grading on public.submissions;
 create trigger submissions_protect_grading
   before insert or update on public.submissions
   for each row execute function public.protect_submission_grading();
+
+-- Only the administrator (SQL Editor / service role, where auth.uid() is
+-- null) may change a profile role. Signed-in users cannot promote
+-- themselves to teacher. The single teacher account is hira@gmail.com.
+create or replace function public.protect_profile_role()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if auth.uid() is not null and new.role is distinct from old.role then
+    new.role = old.role;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists profiles_protect_role on public.profiles;
+create trigger profiles_protect_role
+  before update on public.profiles
+  for each row execute function public.protect_profile_role();
 
 -- ---------------------------------------------------------------------
 -- Row Level Security

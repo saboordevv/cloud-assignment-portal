@@ -1076,7 +1076,7 @@
           id: user.id,
           email: user.email,
           full_name: meta.full_name || (user.email || "User").split("@")[0],
-          role: meta.role === "teacher" ? "teacher" : "student",
+          role: "student",
         };
         return supabaseClient
           .from("profiles")
@@ -1158,7 +1158,7 @@
         .signUp({
           email: email,
           password: password,
-          options: { data: { full_name: fullName, role: els.role.value } },
+          options: { data: { full_name: fullName, role: "student" } },
         })
         .then(function (result) {
           setLoading(false);

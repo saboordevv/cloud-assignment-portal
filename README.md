@@ -119,7 +119,7 @@ python3 -m http.server 8000
 Then open `http://localhost:8000` in your browser for a local UI check, and open your **Vercel URL** for the real Cloud Mode + S3 test. The banner should say **Cloud Mode** and mention AWS S3.
 
 Create two accounts (sign out between them):
-1. **Teacher account:** Create account → your full name → role **Teacher** → email + password.
+1. **Teacher account:** created by the administrator only (single teacher login). New public sign-ups are always **Student** accounts; the database trigger forces student role for every email except the teacher email, and users cannot promote their own profile role.
 2. **Student account:** Create account → a student name → role **Student** → a different email + password.
 
 Quick end-to-end test (on the Vercel URL for S3 mode):
@@ -260,7 +260,7 @@ Admin-approved teacher accounts, classes/courses with enrolment, email/push noti
 
 ## Honest limitations and demo-level simplifications
 
-- **Self-selected role:** at sign-up the user chooses student or teacher, so anyone with the link could create a teacher account. For a class demo this is convenient; a real system needs admin approval or invite codes for teachers.
+- **Single teacher account:** public sign-up creates student accounts only. The database forces student role for all emails except the administrator-created teacher email, and a trigger prevents users from changing their own role. A larger real system would use admin approval or invite codes for multiple teachers.
 - **Profiles are readable by any signed-in user** (so teachers can see student names/emails). A production system would restrict this further.
 - **All assignments are visible to all signed-in users** — there are no classes, courses, or enrolment yet.
 - **Email confirmation is turned off** for the demo, so email ownership is not verified.
