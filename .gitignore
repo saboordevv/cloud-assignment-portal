@@ -1,0 +1,12 @@
+# Secrets — real values belong in Vercel Environment Variables only
+.env
+.env.*
+!.env.example
+
+# Dependencies (Vercel installs these from package.json)
+node_modules/
+
+# Local / OS noise
+.vercel/
+.DS_Store
+*.log

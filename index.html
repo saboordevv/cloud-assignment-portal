@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cloud Assignment Portal</title>
+  <meta name="description" content="A cloud-based assignment submission portal using Supabase Auth, PostgreSQL database, and private AWS S3 object storage." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">☁</span>
+        <div>
+          <strong>Cloud Assignment Portal</strong>
+          <small>Cloud Computing Project</small>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span id="modeBadge" class="badge badge-demo">Checking mode…</span>
+        <span id="userChip" class="user-chip" hidden></span>
+        <button id="signOutBtn" class="btn btn-ghost btn-small" type="button" hidden>Sign out</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="modeBanner" class="mode-banner" role="status"></div>
+
+  <main id="main" class="wrap">
+    <!-- ===================== AUTH VIEW ===================== -->
+    <section id="authView" class="auth-layout" aria-labelledby="authHeading">
+      <div class="hero">
+        <p class="eyebrow">Supabase Auth · PostgreSQL · AWS S3 Storage</p>
+        <h1 id="authHeading">Submit assignments from anywhere, stored in the cloud.</h1>
+        <p class="hero-text">
+          Teachers create assignments and grade submissions. Students upload PDF, document,
+          or image files to cloud object storage and track marks and feedback online —
+          no local server, no USB drive.
+        </p>
+        <ul class="hero-points">
+          <li><strong>Cloud authentication</strong> with student / teacher roles</li>
+          <li><strong>Cloud database</strong> for assignments, submissions, and marks</li>
+          <li><strong>AWS S3 object storage</strong> for submitted files (private bucket, presigned upload/download links)</li>
+          <li><strong>Serverless hosting</strong> — deploy free on Vercel (static site + presign function)</li>
+        </ul>
+      </div>
+
+      <div class="card auth-card">
+        <!-- Demo entry (shown only in Demo Mode) -->
+        <div id="demoPanel" hidden>
+          <h2>Demo Mode entry</h2>
+          <p class="muted">
+            Supabase is not connected yet, so this is a local demo with sample data saved
+            in your browser (<code>localStorage</code>). Demo uploads save file details only —
+            the file itself is <strong>not</strong> uploaded to any cloud.
+          </p>
+          <div class="demo-buttons">
+            <button id="demoTeacherBtn" class="btn btn-primary" type="button">Enter as Demo Teacher</button>
+            <button id="demoStudentBtn" class="btn btn-secondary" type="button">Enter as Demo Student</button>
+          </div>
+          <button id="resetDemoBtn" class="btn btn-ghost btn-small" type="button">Reset demo data</button>
+          <hr class="divider" />
+          <p class="muted small">
+            To enable real cloud accounts, follow <code>README.md</code> and <code>README-AWS-S3.md</code>: run
+            <code>supabase-setup.sql</code> in Supabase and paste your Project URL and
+            anon / publishable key into <code>config.js</code>.
+          </p>
+        </div>
+
+        <!-- Real cloud auth (shown only when Supabase is configured) -->
+        <div id="cloudAuthPanel" hidden>
+          <div class="tabs" role="tablist" aria-label="Authentication">
+            <button id="tabSignIn" class="tab tab-active" type="button" role="tab" aria-selected="true">Sign in</button>
+            <button id="tabSignUp" class="tab" type="button" role="tab" aria-selected="false">Create account</button>
+          </div>
+
+          <form id="authForm" novalidate>
+            <div id="nameField" hidden>
+              <label for="fullName">Full name</label>
+              <input id="fullName" name="fullName" type="text" autocomplete="name" placeholder="e.g. Your full name" />
+            </div>
+
+            <div id="roleField" hidden>
+              <label for="role">I am a</label>
+              <select id="role" name="role">
+                <option value="student">Student</option>
+                <option value="teacher">Teacher</option>
+              </select>
+            </div>
+
+            <label for="email">Email</label>
+            <input id="email" name="email" type="email" autocomplete="email" required placeholder="you@example.com" />
+
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" required minlength="6" placeholder="Minimum 6 characters" />
+
+            <button id="authSubmitBtn" class="btn btn-primary btn-block" type="submit">Sign in</button>
+            <p id="authMessage" class="form-message" role="status" aria-live="polite"></p>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== APP VIEW ===================== -->
+    <section id="appView" hidden aria-labelledby="dashboardHeading">
+      <div class="dashboard-head">
+        <div>
+          <h1 id="dashboardHeading">Dashboard</h1>
+          <p id="dashboardSub" class="muted"></p>
+        </div>
+        <button id="refreshBtn" class="btn btn-ghost" type="button">↻ Refresh</button>
+      </div>
+
+      <div class="stats" id="statsRow" aria-label="Summary statistics"></div>
+
+      <!-- Teacher: create assignment -->
+      <div id="teacherPanel" class="card" hidden>
+        <h2>Create a new assignment</h2>
+        <form id="assignmentForm" novalidate>
+          <div class="grid-2">
+            <div>
+              <label for="aTitle">Assignment title *</label>
+              <input id="aTitle" type="text" required placeholder="e.g. Cloud Service Models Report" />
+            </div>
+            <div>
+              <label for="aSubject">Subject *</label>
+              <input id="aSubject" type="text" required placeholder="e.g. Cloud Computing" />
+            </div>
+          </div>
+          <label for="aDescription">Description / instructions</label>
+          <textarea id="aDescription" rows="3" placeholder="What should students submit? File format, page limit, etc."></textarea>
+          <div class="grid-2">
+            <div>
+              <label for="aDeadline">Deadline *</label>
+              <input id="aDeadline" type="datetime-local" required />
+            </div>
+            <div class="form-actions-end">
+              <button id="createAssignmentBtn" class="btn btn-primary" type="submit">Publish assignment</button>
+            </div>
+          </div>
+          <p id="assignmentMessage" class="form-message" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+
+      <!-- Search / filter -->
+      <div class="card toolbar-card">
+        <div class="toolbar">
+          <div class="toolbar-search">
+            <label for="searchInput">Search assignments</label>
+            <input id="searchInput" type="search" placeholder="Search by title, subject, or description…" />
+          </div>
+          <div>
+            <label for="filterSelect">Show</label>
+            <select id="filterSelect">
+              <option value="all">All assignments</option>
+              <option value="open">Open (deadline not passed)</option>
+              <option value="past">Past deadline</option>
+              <option value="submitted">Submitted by me</option>
+              <option value="pending">Not submitted yet</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <h2 class="section-title">Assignments</h2>
+      <div id="assignmentsList" class="assignments-grid"></div>
+      <div id="assignmentsEmpty" class="empty-state" hidden>
+        <p><strong>No assignments found.</strong></p>
+        <p class="muted" id="assignmentsEmptyText">Try a different search, or check back later.</p>
+      </div>
+
+      <h2 class="section-title" id="submissionsTitle">Submissions</h2>
+      <div id="submissionsList" class="submissions-list"></div>
+      <div id="submissionsEmpty" class="empty-state" hidden>
+        <p><strong>No submissions yet.</strong></p>
+        <p class="muted" id="submissionsEmptyText">Submissions will appear here.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <p>Cloud Assignment Portal — static frontend + Supabase (Auth, PostgreSQL) + private AWS S3 storage via Vercel serverless presigned URLs. Built for a Cloud Computing course project.</p>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="loadingOverlay" class="loading-overlay" hidden>
+    <div class="spinner" aria-hidden="true"></div>
+    <p id="loadingText">Loading…</p>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

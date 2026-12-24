@@ -1,0 +1,15 @@
+{
+  "Statement": [
+    {
+      "Action": [
+        "s3:PutObject",
+        "s3:GetObject",
+        "s3:DeleteObject"
+      ],
+      "Effect": "Allow",
+      "Resource": "arn:aws:s3:::saboordevv-cloud-assignment-portal/submissions/*",
+      "Sid": "AssignmentPortalSubmissionsOnly"
+    }
+  ],
+  "Version": "2012-10-17"
+}

@@ -1,0 +1,17 @@
+{
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.0.0",
+    "@aws-sdk/s3-request-presigner": "^3.0.0"
+  },
+  "description": "Cloud-Based Assignment Submission Portal \u2014 static frontend, Supabase Auth/PostgreSQL, private AWS S3 storage via Vercel serverless presigned URLs, Supabase Storage fallback.",
+  "engines": {
+    "node": ">=18"
+  },
+  "name": "cloud-assignment-portal",
+  "private": true,
+  "scripts": {
+    "check": "node --check app.js && node --check config.js && node --check api/presign.js",
+    "test": "node --test tests/presign.test.js"
+  },
+  "version": "1.1.0"
+}
